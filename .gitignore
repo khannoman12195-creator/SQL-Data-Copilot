@@ -11,3 +11,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 !database/business.db
+
+# Local backup and test files
+agents/workflow_backup.py
+app.pynotepad app.pynotepad app.py
+app_backup.py
+database/test.txt
