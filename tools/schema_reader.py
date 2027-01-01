@@ -1,4 +1,4 @@
-import sqlite3
+﻿import sqlite3
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -6,31 +6,48 @@ DB_PATH = BASE_DIR / "database" / "business.db"
 
 
 def get_database_schema():
+
     connection = sqlite3.connect(DB_PATH)
 
     tables = connection.execute(
-        "SELECT name FROM sqlite_master WHERE type='table'"
+        """
+        SELECT name, sql
+        FROM sqlite_master
+        WHERE type = 'table'
+        AND name NOT LIKE 'sqlite_%'
+        """
     ).fetchall()
 
     schema_info = ""
 
-    for table in tables:
-        table_name = table[0]
+    for table_name, ddl in tables:
 
+        schema_info += f"\nTABLE: {table_name}\n"
+
+        # Actual CREATE TABLE statement
+        schema_info += f"\nDDL:\n{ddl}\n"
+
+        # Table columns
         columns = connection.execute(
-            f"PRAGMA table_info({table_name})"
+            f'PRAGMA table_info("{table_name}")'
         ).fetchall()
 
-        schema_info += f"\nTable: {table_name}\n"
+        schema_info += "\nCOLUMNS:\n"
 
         for column in columns:
-            schema_info += f"Column: {column[1]} | Type: {column[2]}\n"
+            schema_info += (
+                f"Column: {column[1]} | "
+                f"Type: {column[2]} | "
+                f"Primary Key: {bool(column[5])}\n"
+            )
 
+        # Three sample rows
         sample_rows = connection.execute(
-            f"SELECT * FROM {table_name} LIMIT 3"
+            f'SELECT * FROM "{table_name}" LIMIT 3'
         ).fetchall()
 
-        schema_info += f"Sample Rows: {sample_rows}\n"
+        schema_info += f"\n3 SAMPLE ROWS:\n{sample_rows}\n"
+        schema_info += "\n" + "-" * 50 + "\n"
 
     connection.close()
 

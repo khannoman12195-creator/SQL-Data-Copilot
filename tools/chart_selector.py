@@ -3,108 +3,126 @@
 
 def select_chart(columns, rows):
 
-    if not rows:
-        return {"chart_type": "empty"}
+    if not columns or not rows:
+        return {
+            "chart_type": "empty",
+            "chart_spec": {}
+        }
 
-    # Single value: metric card only for numeric values
+    # Single numeric value = KPI Metric
     if len(columns) == 1 and len(rows) == 1:
-
         value = rows[0][0]
 
-        if isinstance(value, (int, float)):
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
             return {
                 "chart_type": "metric",
-                "label": columns[0],
-                "value": value
+                "chart_spec": {
+                    "label": columns[0],
+                    "value": value
+                }
             }
 
-        return {"chart_type": "table"}
+    # Single-row result = Table
+    if len(rows) == 1:
+        return {
+            "chart_type": "table",
+            "chart_spec": {}
+        }
 
-    # Find date column
-    date_columns = [
-        "date",
-        "order_date",
-        "month",
-        "created_at"
+    # Detect date column
+    date_names = [
+        "date", "order_date", "created_at",
+        "month", "year", "timestamp"
     ]
 
     date_column = next(
         (
-            column for column in columns
-            if column.lower() in date_columns
+            col for col in columns
+            if col.lower() in date_names
+            or col.lower().endswith("_date")
         ),
         None
     )
 
-    # Find numeric column
-    numeric_column = None
+    # Detect numeric columns
+    numeric_columns = []
 
     for index, column in enumerate(columns):
         values = [row[index] for row in rows]
+        non_null = [value for value in values if value is not None]
 
-        if values and all(
+        if non_null and all(
             isinstance(value, (int, float))
-            for value in values
-            if value is not None
+            and not isinstance(value, bool)
+            for value in non_null
         ):
-            numeric_column = column
-            break
+            numeric_columns.append(column)
 
-    if date_column and numeric_column:
+    # Time series = Line chart
+    if date_column and numeric_columns:
         return {
             "chart_type": "line",
-            "x_column": date_column,
-            "y_column": numeric_column
+            "chart_spec": {
+                "x_column": date_column,
+                "y_column": numeric_columns[0]
+            }
         }
 
-    if len(columns) >= 2 and numeric_column:
+    # Category + number = Bar chart
+    category_column = next(
+        (
+            col for col in columns
+            if col not in numeric_columns and col != date_column
+        ),
+        None
+    )
+
+    if category_column and numeric_columns:
         return {
             "chart_type": "bar",
-            "x_column": columns[0],
-            "y_column": numeric_column
+            "chart_spec": {
+                "x_column": category_column,
+                "y_column": numeric_columns[0]
+            }
         }
 
-    return {"chart_type": "table"}
+    return {
+        "chart_type": "table",
+        "chart_spec": {}
+    }
 
 
 def create_chart(columns, rows):
 
-    chart_info = select_chart(columns, rows)
+    info = select_chart(columns, rows)
 
-    if chart_info["chart_type"] in ["empty", "metric", "table"]:
-        return chart_info
+    chart_type = info["chart_type"]
+    spec = info["chart_spec"]
 
-    data = [
-        dict(zip(columns, row))
-        for row in rows
-    ]
-
-    if chart_info["chart_type"] == "bar":
-
-        figure = px.bar(
+    if chart_type == "bar":
+        data = [dict(zip(columns, row)) for row in rows]
+        return px.bar(
             data,
-            x=chart_info["x_column"],
-            y=chart_info["y_column"],
+            x=spec["x_column"],
+            y=spec["y_column"],
             title="Business Data Analysis"
         )
 
-    elif chart_info["chart_type"] == "line":
-
-        figure = px.line(
+    if chart_type == "line":
+        data = [dict(zip(columns, row)) for row in rows]
+        return px.line(
             data,
-            x=chart_info["x_column"],
-            y=chart_info["y_column"],
+            x=spec["x_column"],
+            y=spec["y_column"],
             title="Business Trend Analysis",
             markers=True
         )
 
-    return figure
+    return info
 
 
 if __name__ == "__main__":
-
     columns = ["city", "customer_count"]
-
     rows = [
         ("Pune", 3),
         ("Mumbai", 2),
@@ -112,9 +130,5 @@ if __name__ == "__main__":
         ("Aurangabad", 1)
     ]
 
-    chart = create_chart(columns, rows)
-
-    if hasattr(chart, "show"):
-        chart.show()
-    else:
-        print(chart)
+    print("Chart Specification:")
+    print(select_chart(columns, rows))

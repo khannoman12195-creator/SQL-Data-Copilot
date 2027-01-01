@@ -1,10 +1,11 @@
-﻿from typing import TypedDict, Any
+from typing import TypedDict, Any
 
 from langgraph.graph import StateGraph, START, END
 
 from agents.sql_agent import generate_sql
 from agents.chart_agent import generate_chart
 from tools.db_executor import execute_sql
+from tools.chart_selector import select_chart
 from models.schemas import CopilotResponse
 
 
@@ -16,6 +17,9 @@ class CopilotState(TypedDict, total=False):
     error: str
     attempt: int
     chart: Any
+    chart_type: str
+    chart_spec: dict
+    chart_type: str
     input_tokens: int
     output_tokens: int
     total_tokens: int
@@ -94,6 +98,8 @@ def generate_chart_node(state: CopilotState):
 
     print("\nGenerating Chart...")
 
+    chart_info = select_chart(state["columns"], state["rows"])
+
     chart = generate_chart(
         state["columns"],
         state["rows"]
@@ -102,7 +108,11 @@ def generate_chart_node(state: CopilotState):
     if hasattr(chart, "show"):
         chart.show()
 
-    return {"chart": chart}
+    return {
+        "chart": chart,
+        "chart_type": chart_info["chart_type"],
+        "chart_spec": chart_info["chart_spec"]
+    }
 
 
 def finish_node(state: CopilotState):
@@ -194,11 +204,8 @@ def run_copilot(question: str, test_retry: bool = False):
         sql=final_state["sql"],
         columns=final_state["columns"],
         rows=final_state["rows"],
-        chart_type=(
-            chart.get("chart_type")
-            if isinstance(chart, dict)
-            else "plotly"
-        ),
+        chart_type=final_state.get("chart_type", "table"),
+        chart_spec=final_state.get("chart_spec", {}),
         input_tokens=final_state.get("input_tokens", 0),
         output_tokens=final_state.get("output_tokens", 0),
         total_tokens=final_state.get("total_tokens", 0),
@@ -214,3 +221,4 @@ if __name__ == "__main__":
 
     print("\nFinal Result:")
     print(run_copilot(question))
+

@@ -28,6 +28,7 @@ class CopilotResponse(BaseModel):
     columns: list[str]
     rows: list[tuple[Any, ...]]
     chart_type: str
+    chart_spec: dict[str, Any] = Field(default_factory=dict)
     input_tokens: int = 0
     output_tokens: int = 0
     total_tokens: int = 0
