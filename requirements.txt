@@ -1,0 +1,9 @@
+﻿groq
+python-dotenv
+sqlglot
+plotly
+numpy
+pandas
+pydantic
+langgraph
+streamlit
