@@ -1,4 +1,4 @@
-﻿import streamlit as st
+import streamlit as st
 import pandas as pd
 
 from agents.workflow import run_copilot
@@ -6,11 +6,11 @@ from agents.workflow import run_copilot
 
 st.set_page_config(
     page_title="SQL Data Copilot",
-    page_icon="🤖",
+    page_icon="??",
     layout="wide"
 )
 
-st.title("🤖 SQL Data Copilot")
+st.title("?? SQL Data Copilot")
 st.write("Ask questions about your business database in simple English.")
 
 question = st.text_input(
@@ -47,7 +47,7 @@ if st.button("Generate Answer"):
 
                     st.subheader("Chart")
 
-                    if response.chart_type == "plotly":
+                    if response.chart_type in ["bar", "line"]:
                         from agents.chart_agent import generate_chart
 
                         chart = generate_chart(
@@ -81,3 +81,4 @@ if st.button("Generate Answer"):
 
             except Exception as error:
                 st.error(f"Error: {error}")
+

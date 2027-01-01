@@ -19,7 +19,6 @@ class CopilotState(TypedDict, total=False):
     chart: Any
     chart_type: str
     chart_spec: dict
-    chart_type: str
     input_tokens: int
     output_tokens: int
     total_tokens: int
@@ -28,9 +27,7 @@ class CopilotState(TypedDict, total=False):
 
 
 def generate_sql_node(state: CopilotState):
-
     print("\nGenerating SQL...")
-
     result = generate_sql(state["question"])
 
     return {
@@ -44,9 +41,7 @@ def generate_sql_node(state: CopilotState):
 
 
 def execute_sql_node(state: CopilotState):
-
     print("\nExecuting SQL...")
-
     result = execute_sql(state["sql"])
 
     if result["success"]:
@@ -63,7 +58,6 @@ def execute_sql_node(state: CopilotState):
 
 
 def check_result(state: CopilotState):
-
     if state["success"]:
         return "generate_chart"
 
@@ -74,7 +68,6 @@ def check_result(state: CopilotState):
 
 
 def correct_sql_node(state: CopilotState):
-
     print("\nSQL Error:", state["error"])
     print("\nTrying SQL correction...")
 
@@ -95,18 +88,10 @@ def correct_sql_node(state: CopilotState):
 
 
 def generate_chart_node(state: CopilotState):
-
     print("\nGenerating Chart...")
 
     chart_info = select_chart(state["columns"], state["rows"])
-
-    chart = generate_chart(
-        state["columns"],
-        state["rows"]
-    )
-
-    if hasattr(chart, "show"):
-        chart.show()
+    chart = generate_chart(state["columns"], state["rows"])
 
     return {
         "chart": chart,
@@ -120,7 +105,6 @@ def finish_node(state: CopilotState):
 
 
 def build_workflow():
-
     graph = StateGraph(CopilotState)
 
     graph.add_node("generate_sql", generate_sql_node)
@@ -150,7 +134,6 @@ def build_workflow():
 
 
 def run_copilot(question: str, test_retry: bool = False):
-
     app = build_workflow()
 
     initial_state = {
@@ -164,18 +147,14 @@ def run_copilot(question: str, test_retry: bool = False):
 
     if test_retry:
         initial_state["sql"] = "SELECT city FROM wrong_table"
-        initial_state["attempt"] = 0
 
-        # Start execution directly to test the correction loop.
         test_graph = StateGraph(CopilotState)
-
         test_graph.add_node("execute_sql", execute_sql_node)
         test_graph.add_node("correct_sql", correct_sql_node)
         test_graph.add_node("generate_chart", generate_chart_node)
         test_graph.add_node("finish", finish_node)
 
         test_graph.add_edge(START, "execute_sql")
-
         test_graph.add_conditional_edges(
             "execute_sql",
             check_result,
@@ -197,9 +176,7 @@ def run_copilot(question: str, test_retry: bool = False):
     if not final_state.get("success", False):
         return final_state
 
-    chart = final_state.get("chart")
-
-    response = CopilotResponse(
+    return CopilotResponse(
         success=True,
         sql=final_state["sql"],
         columns=final_state["columns"],
@@ -212,13 +189,8 @@ def run_copilot(question: str, test_retry: bool = False):
         latency=round(final_state.get("latency", 0.0), 3)
     )
 
-    return response
-
 
 if __name__ == "__main__":
-
     question = "Show customer count by city"
-
     print("\nFinal Result:")
     print(run_copilot(question))
-
